@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CF720 會議／會勘通知產生器</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Microsoft JhengHei', sans-serif;
+    }
+    /* 客製化捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+          <i data-lucide="message-square-text" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-wide">CF720 會議／會勘通知產生器</h1>
+          <p class="text-xs text-slate-400">自由貼上通知內容 + 點選與會人員 → 一鍵複製貼到 LINE</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="copy-btn-top" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow flex items-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          一鍵複製 LINE 通知
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側操作區 (7 欄) -->
+    <div class="lg:col-span-7 space-y-5">
+
+      <!-- 1. 上方自由貼上區 -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs flex items-center justify-center font-bold">1</span>
+            貼上會勘／開會通知內容
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="load-sample-btn" type="button" class="text-xs text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition">
+              填入範例
+            </button>
+            <button id="clear-content-btn" type="button" class="text-xs text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-md transition">
+              清空內容
+            </button>
+          </div>
+        </div>
+
+        <!-- 提醒標語開關 -->
+        <label class="inline-flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg cursor-pointer select-none">
+          <input type="checkbox" id="include-reminder" class="rounded accent-amber-600 w-4 h-4">
+          <span>在最上方加上提醒：<strong>(交維、影響人行道、CCTV 都需要安衛出席)</strong></span>
+        </label>
+
+        <textarea
+          id="notice-content"
+          rows="8"
+          placeholder="請直接在此貼上會勘或開會通知（例如：會勘事由、會勘時間、會勘地點、主持人、聯絡人及電話...）"
+          class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-lg text-sm leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+        ></textarea>
+      </section>
+
+      <!-- 2. 與會人員點選區 -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">2</span>
+            點選與會人員（點名字即可帶入完整職稱）
+          </h2>
+          <div class="flex items-center gap-2">
+            <span id="selected-count-badge" class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">已選 0 人</span>
+            <button id="clear-selected-btn" type="button" class="text-xs text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-md transition">
+              清除已選
+            </button>
+          </div>
+        </div>
+
+        <!-- 搜尋人員 & 快捷新增 -->
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="member-search"
+              placeholder="搜尋姓名、部門或職稱（例如：安衛、測量、王柏林）..."
+              class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          </div>
+          <button id="toggle-add-member-btn" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition shrink-0">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            新增人員
+          </button>
+          <button id="toggle-edit-mode-btn" type="button" class="px-3 py-2 bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition shrink-0">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            修正職稱
+          </button>
+        </div>
+
+        <!-- 編輯人員表單 (預設隱藏，點擊人員時帶入) -->
+        <div id="edit-member-panel" class="hidden p-3.5 bg-amber-50/80 border border-amber-300 rounded-lg space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-900">修正人員資料（點選下方任一名字即可載入修改）</span>
+            <button id="close-edit-panel-btn" type="button" class="text-xs text-amber-700 hover:underline">結束修正</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="edit-dept" placeholder="部門" class="px-3 py-1.5 bg-white border border-amber-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <input type="text" id="edit-name" placeholder="姓名" class="px-3 py-1.5 bg-white border border-amber-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <input type="text" id="edit-title" placeholder="職稱" class="px-3 py-1.5 bg-white border border-amber-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div class="flex items-center justify-between">
+            <button id="delete-member-btn" type="button" class="px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-100 rounded flex items-center gap-1 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              刪除此人
+            </button>
+            <div class="flex gap-2">
+              <button id="cancel-edit-btn" type="button" class="px-3 py-1 text-xs text-slate-600 hover:bg-slate-200 rounded">取消</button>
+              <button id="confirm-edit-btn" type="button" class="px-3 py-1 text-xs bg-amber-600 hover:bg-amber-500 text-white font-medium rounded">儲存修正</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 新增人員表單 (預設隱藏) -->
+        <div id="add-member-panel" class="hidden p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="new-dept" placeholder="部門 (例：安衛、主管)" class="px-3 py-1.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <input type="text" id="new-name" placeholder="姓名 (例：王小明)" class="px-3 py-1.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <input type="text" id="new-title" placeholder="職稱 (例：副組長)" class="px-3 py-1.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-500">新增後會儲存在您的瀏覽器中</span>
+            <div class="flex gap-2">
+              <button id="cancel-add-btn" type="button" class="px-3 py-1 text-xs text-slate-600 hover:bg-slate-200 rounded">取消</button>
+              <button id="confirm-add-btn" type="button" class="px-3 py-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded">確認新增</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已選取的人員順序預覽（可點 × 移除） -->
+        <div id="selected-chips-area" class="hidden p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-1.5">
+          <div class="text-[11px] font-semibold text-emerald-800">目前點選順序（點擊可取消）：</div>
+          <div id="selected-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 依部門分組的人員按鈕清單 -->
+        <div id="members-container" class="space-y-4 max-h-[460px] overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+
+        <!-- 還原預設名單 -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+          <span>共 <span id="total-members-count">0</span> 位人員（已自動排除重複名單）</span>
+          <button id="reset-members-btn" type="button" class="text-slate-500 hover:text-amber-600 underline">還原預設名單</button>
+        </div>
+      </section>
+
+      <!-- 3. 歷史通知紀錄區 -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">3</span>
+            歷史通知紀錄
+            <span id="history-count-badge" class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 筆</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <button id="save-history-btn" type="button" class="text-xs text-indigo-700 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-md flex items-center gap-1 transition">
+              <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+              儲存目前紀錄
+            </button>
+            <button id="clear-history-btn" type="button" class="text-xs text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-md transition">
+              清空全部
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <input
+            type="text"
+            id="history-search"
+            placeholder="搜尋歷史事由、編號或與會人員（例如：CCTV、滯洪池、安衛）..."
+            class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+        </div>
+
+        <div id="history-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </section>
+    </div>
+
+    <!-- 右側即時預覽與複製區 (5 欄) -->
+    <div class="lg:col-span-5">
+      <div class="lg:sticky lg:top-20 space-y-4">
+
+        <!-- 區塊 A：詢問副總 -->
+        <section class="bg-white rounded-xl shadow-sm border border-amber-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-amber-600 text-white flex items-center justify-between">
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="help-circle" class="w-4 h-4 text-amber-100"></i>
+              詢問副總格式
+            </h2>
+            <span class="text-[11px] text-amber-100">自動擷取事由與時間</span>
+          </div>
+
+          <div class="p-4 bg-amber-50/60 space-y-3">
+            <!-- 編號與句型切換 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                id="vp-doc-no"
+                placeholder="編號 (例：350)"
+                class="w-28 px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+              >
+              <label class="inline-flex items-center gap-1.5 text-xs text-amber-900 bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg cursor-pointer select-none">
+                <input type="checkbox" id="vp-ask-open" class="rounded accent-amber-600 w-3.5 h-3.5">
+                <span>改問「除了協理、經理以外還需要安排哪個部門？」</span>
+              </label>
+            </div>
+
+            <!-- 建議出席組別快選 -->
+            <div id="vp-groups-wrapper" class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-amber-800 font-medium">
+                <span>點選要請示的組別／人員：</span>
+                <div class="flex items-center gap-2">
+                  <button id="vp-toggle-manage-btn" type="button" class="text-amber-700 hover:text-amber-900 underline">管理組別</button>
+                  <button id="vp-clear-groups-btn" type="button" class="text-amber-700 hover:underline">清除已選</button>
+                </div>
+              </div>
+              <div id="vp-group-buttons" class="flex flex-wrap gap-1.5">
+                <!-- 由 JS 渲染 -->
+              </div>
+              <!-- 管理組別面板（新增／修改／刪除） -->
+              <div id="vp-manage-panel" class="hidden mt-2 p-2.5 bg-white border border-amber-300 rounded-lg space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-amber-900 font-semibold">
+                  <span id="vp-manage-hint">新增組別，或點擊上方組別修改／刪除</span>
+                  <button id="vp-reset-groups-btn" type="button" class="text-amber-600 hover:underline font-normal">還原預設</button>
+                </div>
+                <div class="flex gap-1.5">
+                  <input
+                    type="text"
+                    id="vp-group-input"
+                    placeholder="輸入組別名稱（例：品管組）"
+                    class="flex-1 min-w-0 px-2.5 py-1 bg-amber-50/50 border border-amber-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  >
+                  <button id="vp-save-group-btn" type="button" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium rounded shrink-0">新增</button>
+                  <button id="vp-delete-group-btn" type="button" class="hidden px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-medium rounded shrink-0">刪除</button>
+                  <button id="vp-cancel-group-btn" type="button" class="hidden px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs rounded shrink-0">取消</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 詢問副總訊息預覽 -->
+            <div class="bg-white rounded-2xl rounded-tl-sm p-3.5 shadow-sm border border-amber-200">
+              <textarea
+                id="vp-output-preview"
+                rows="6"
+                class="w-full bg-transparent text-sm leading-relaxed text-slate-900 resize-y focus:outline-none whitespace-pre-wrap"
+                placeholder="在左側貼上通知內容後，這裡會自動擷取「事由」與「時間」組成詢問副總的訊息..."
+              ></textarea>
+            </div>
+
+            <button id="copy-vp-btn" type="button" class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-white text-sm font-bold rounded-xl shadow flex items-center justify-center gap-2 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              一鍵複製「詢問副總」
+            </button>
+          </div>
+        </section>
+
+        <!-- 區塊 B：LINE 開會通知 -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
+              LINE 開會／會勘通知
+            </h2>
+            <span class="text-[11px] text-slate-300">可直接在下方微調文字</span>
+          </div>
+
+          <div class="p-4 bg-[#8CABD9]/25 space-y-3">
+            <!-- 模擬 LINE 氣泡框 -->
+            <div class="bg-white rounded-2xl rounded-tl-sm p-4 shadow-sm border border-slate-200">
+              <textarea
+                id="output-preview"
+                rows="10"
+                readonly
+                class="w-full bg-transparent text-sm leading-relaxed text-slate-900 resize-y focus:outline-none whitespace-pre-wrap"
+                placeholder="在左側貼上通知內容並點選與會人員，這裡會自動產生可直接貼到 LINE 的文字..."
+              ></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="copy-btn-main" type="button" class="col-span-2 py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+                <i data-lucide="copy" class="w-5 h-5"></i>
+                一鍵複製 LINE 開會通知
+              </button>
+              <button id="copy-attendees-only-btn" type="button" class="col-span-2 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                只複製「與會人員：...」
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 使用小提示 -->
+        <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 leading-relaxed space-y-1">
+          <div class="font-semibold flex items-center gap-1.5">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-blue-600"></i>
+            使用小撇步
+          </div>
+          <p>1. 點選人員的<strong>先後順序</strong>，就是最後輸出在「與會人員：」裡面的順序。</p>
+          <p>2. 若有臨時加入的新同仁，按「新增人員」就會永久記在您的瀏覽器裡。</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast 通知訊息盒 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-lg shadow-2xl border border-slate-700 flex items-center gap-2 text-sm">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">已複製到剪貼簿</span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cf720_meeting_members_v1';
+    const HISTORY_STORAGE_KEY = 'cf720_meeting_history_v1';
+    const VP_GROUPS_STORAGE_KEY = 'cf720_vp_groups_v1';
+    // 預設人員名單（已去除重複的「規劃 李承鴻 助理工程師」）
+    const DEFAULT_MEMBERS = [
+      // 主管 / 技師
+      { id: 'm1', dept: '主管／技師', name: '孫景文', title: '協理', display: '孫景文 協理' },
+      { id: 'm2', dept: '主管／技師', name: '曾水龍', title: '經理', display: '曾水龍 經理' },
+      { id: 'm3', dept: '主管／技師', name: '楊定原', title: '技師兼副組長', display: '楊定原 技師兼副組長' },
+
+      // 測量
+      { id: 'm4', dept: '測量', name: '王葦澤', title: '副理', display: '測量 王葦澤 副理' },
+      { id: 'm5', dept: '測量', name: '呂易旻', title: '副組長', display: '測量 呂易旻 副組長' },
+      { id: 'm6', dept: '測量', name: '林世旻', title: '副工程師', display: '測量 林世旻 副工程師' },
+      { id: 'm7', dept: '測量', name: '楊家祥', title: '幫工程師', display: '測量 楊家祥 幫工程師' },
+
+      // 外業
+      { id: 'm8', dept: '外業', name: '林順傑', title: '組長', display: '外業 林順傑 組長' },
+      { id: 'm9', dept: '外業', name: '黃昱祺', title: '副工程師', display: '外業 黃昱祺 副工程師' },
+      { id: 'm10', dept: '外業', name: '王柏林', title: '副組長', display: '外業 王柏林 副組長' },
+      { id: 'm11', dept: '外業', name: '王袺宸', title: '助理工程師', display: '外業 王袺宸 助理工程師' },
+      { id: 'm12', dept: '外業', name: '甘子萱', title: '副組長', display: '外業 甘子萱 副組長' },
+
+      // 安衛
+      { id: 'm13', dept: '安衛', name: '歐邦賢', title: '組長', display: '安衛 歐邦賢 組長' },
+      { id: 'm14', dept: '安衛', name: '韓致凱', title: '幫工程師', display: '安衛 韓致凱 幫工程師' },
+      { id: 'm15', dept: '安衛', name: '孫翊芳', title: '助理工程師', display: '安衛 孫翊芳 助理工程師' },
+
+      // 規劃
+      { id: 'm16', dept: '規劃', name: '劉鎮宇', title: '副理', display: '規劃 劉鎮宇 副理' },
+      { id: 'm17', dept: '規劃', name: '張欣然', title: '副理', display: '規劃 張欣然 副理' },
+      { id: 'm18', dept: '規劃', name: '陳秉鈞', title: '副工程師', display: '規劃 陳秉鈞 副工程師' },
+      { id: 'm19', dept: '規劃', name: '李承鴻', title: '助理工程師', display: '規劃 李承鴻 助理工程師' },
+
+      // 管線
+      { id: 'm20', dept: '管線', name: '林柏', title: '副理', display: '管線 林柏 副理' },
+      { id: 'm21', dept: '管線', name: '張崴傑', title: '助理工程師', display: '管線 張崴傑 助理工程師' },
+
+      // 繪圖
+      { id: 'm22', dept: '繪圖', name: '王品登', title: '副理', display: '繪圖 王品登 副理' },
+      { id: 'm23', dept: '繪圖', name: '方姿涵', title: '助理工程師', display: '繪圖 方姿涵 助理工程師' },
+      { id: 'm24', dept: '繪圖', name: '葉妙真', title: '助理工程師', display: '繪圖 葉妙真 助理工程師' },
+
+      // 工務
+      { id: 'm25', dept: '工務', name: '陳怡秀', title: '副組長', display: '工務 陳怡秀 副組長' },
+      { id: 'm26', dept: '工務', name: '高典正', title: '幫工程師', display: '工務 高典正 幫工程師' },
+
+      // 其他專業單位
+      { id: 'm27', dept: '水環', name: '張淵博', title: '組長', display: '水環 張淵博 組長' },
+      { id: 'm28', dept: '樹保', name: '陳俊佑', title: '副組長', display: '樹保 陳俊佑 副組長' },
+      { id: 'm29', dept: '品管', name: '李淑如', title: '工程師', display: '品管 李淑如 工程師' },
+      { id: 'm30', dept: '監測', name: '張智傑', title: '組長', display: '監測 張智傑 組長' },
+      { id: 'm31', dept: '行政', name: '陳苡汶', title: '助理課員', display: '行政 陳苡汶 助理課員' }
+    ];
+
+    const SAMPLE_NOTICE = `會勘
+會勘事由:召開CF720「環狀線東環段Y33站(含)~Y35站(不 含)土木建築及水電環控區段標工程」之Y33站(瑞光公園)臨時滯洪沉砂池TDP-03排水連結社宅側溝會勘
+會勘時間:115年12月8日(星期二)上午10時0分
+會勘地點:臺北市內湖區湖元里陽光街321巷18號(工區剪刀門側)
+主持人:鄧凱均主任
+聯絡人及電話:劉致翰 工程員 02-2901-1103轉19`;
+
+    let members = [];
+    let selectedIds = [];
+    let historyRecords = [];
+    let toastTimer = null;
+    let isEditMode = false;
+    let editingMemberId = null;
+
+    // 詢問副總常用組別／對象
+    const DEFAULT_VP_GROUPS = [
+      '施工組', 'Y33施工組', 'Y34施工組',
+      '規劃組', '安衛組', '管線組',
+      '樹保組', '監測組', '技師', '怡秀'
+    ];
+    let vpGroups = [];
+    let selectedVpGroups = ['施工組', '規劃組'];
+    let isVpManageMode = false;
+    let editingVpGroupIndex = -1;
+    const includeReminder = document.getElementById('include-reminder');
+    const memberSearch = document.getElementById('member-search');
+    const membersContainer = document.getElementById('members-container');
+    const selectedChipsArea = document.getElementById('selected-chips-area');
+    const selectedChips = document.getElementById('selected-chips');
+    const selectedCountBadge = document.getElementById('selected-count-badge');
+    const totalMembersCount = document.getElementById('total-members-count');
+    const outputPreview = document.getElementById('output-preview');
+    const vpDocNo = document.getElementById('vp-doc-no');
+    const vpAskOpen = document.getElementById('vp-ask-open');
+    const vpGroupsWrapper = document.getElementById('vp-groups-wrapper');
+    const vpGroupButtons = document.getElementById('vp-group-buttons');
+    const vpOutputPreview = document.getElementById('vp-output-preview');
+    const vpManagePanel = document.getElementById('vp-manage-panel');
+    const vpToggleManageBtn = document.getElementById('vp-toggle-manage-btn');
+    const vpGroupInput = document.getElementById('vp-group-input');
+    const vpSaveGroupBtn = document.getElementById('vp-save-group-btn');
+    const vpDeleteGroupBtn = document.getElementById('vp-delete-group-btn');
+    const vpCancelGroupBtn = document.getElementById('vp-cancel-group-btn');
+    const vpManageHint = document.getElementById('vp-manage-hint');
+    const noticeContent = document.getElementById('notice-content');
+    const historyCountBadge = document.getElementById('history-count-badge');
+    const historySearch = document.getElementById('history-search');
+    const historyList = document.getElementById('history-list');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    function showToast(msg) {
+      if (!toast || !toastMessage) return;
+      toastMessage.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function loadHistory() {
+      try {
+        const saved = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            historyRecords = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      historyRecords = [];
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyRecords));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function saveCurrentToHistory(silent = false) {
+      const content = noticeContent.value.trim();
+      if (!content && selectedIds.length === 0) {
+        if (!silent) showToast('請先輸入通知內容或選擇與會人員');
+        return;
+      }
+      const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const subjectLine = lines.find(l => l.includes('事由')) || lines[0] || '未命名通知';
+      const timeLine = lines.find(l => l.includes('時間')) || '';
+      const docNo = vpDocNo.value.trim();
+      const attendeesNames = selectedIds
+        .map(id => members.find(m => m.id === id)?.display)
+        .filter(Boolean);
+
+      // 若完全相同的內容與人員剛存過，則只更新時間並移到最上方
+      const duplicateIdx = historyRecords.findIndex(r =>
+        r.content === content &&
+        r.docNo === docNo &&
+        JSON.stringify(r.selectedIds) === JSON.stringify(selectedIds)
+      );
+
+      const nowStr = new Date().toLocaleString('zh-TW', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+
+      const record = {
+        id: 'h_' + Date.now(),
+        savedAt: nowStr,
+        docNo,
+        subject: subjectLine.replace(/^(會勘|開會)?事由[:：]\s*/, ''),
+        timeLine,
+        content,
+        includeReminder: includeReminder.checked,
+        selectedIds: [...selectedIds],
+        attendeesText: attendeesNames.join('、'),
+        vpGroups: [...selectedVpGroups],
+        vpAskOpen: vpAskOpen.checked
+      };
+
+      if (duplicateIdx !== -1) {
+        historyRecords.splice(duplicateIdx, 1);
+      }
+      historyRecords.unshift(record);
+      // 最多保留最近 100 筆
+      if (historyRecords.length > 100) {
+        historyRecords = historyRecords.slice(0, 100);
+      }
+      saveHistory();
+      renderHistory();
+      if (!silent) showToast('已儲存至歷史紀錄！');
+    }
+
+    function applyHistoryRecord(id) {
+      const rec = historyRecords.find(r => r.id === id);
+      if (!rec) return;
+      noticeContent.value = rec.content || '';
+      vpDocNo.value = rec.docNo || '';
+      includeReminder.checked = Boolean(rec.includeReminder);
+      vpAskOpen.checked = Boolean(rec.vpAskOpen);
+      vpGroupsWrapper.classList.toggle('hidden', vpAskOpen.checked);
+      selectedVpGroups = Array.isArray(rec.vpGroups) ? [...rec.vpGroups] : [];
+      selectedIds = Array.isArray(rec.selectedIds)
+        ? rec.selectedIds.filter(mid => members.some(m => m.id === mid))
+        : [];
+      renderVpGroupButtons();
+      renderMembers();
+      renderSelectedChips();
+      updateOutputPreview();
+      showToast('已載入該筆歷史紀錄與與會人員！');
+    }
+
+    function deleteHistoryRecord(id) {
+      historyRecords = historyRecords.filter(r => r.id !== id);
+      saveHistory();
+      renderHistory();
+      showToast('已刪除該筆紀錄');
+    }
+
+    function renderHistory() {
+      historyCountBadge.textContent = `${historyRecords.length} 筆`;
+      const query = historySearch.value.trim().toLowerCase();
+      const filtered = query
+        ? historyRecords.filter(r =>
+            (r.subject && r.subject.toLowerCase().includes(query)) ||
+            (r.docNo && r.docNo.toLowerCase().includes(query)) ||
+            (r.content && r.content.toLowerCase().includes(query)) ||
+            (r.attendeesText && r.attendeesText.toLowerCase().includes(query))
+          )
+        : historyRecords;
+
+      if (filtered.length === 0) {
+        historyList.innerHTML = historyRecords.length === 0
+          ? '<div class="text-center py-5 text-xs text-slate-400">尚無紀錄。按下「一鍵複製 LINE 通知」或「儲存目前紀錄」即會自動留存。</div>'
+          : '<div class="text-center py-5 text-xs text-slate-400">找不到符合關鍵字的歷史紀錄</div>';
+        return;
+      }
+
+      historyList.innerHTML = filtered.map(r => `
+        <div class="p-3 bg-slate-50 hover:bg-indigo-50/40 border border-slate-200 rounded-lg transition space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${r.docNo ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">${escapeHtml(r.docNo)}</span>` : ''}
+                <span class="text-xs font-semibold text-slate-800 line-clamp-1">${escapeHtml(r.subject)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(r.savedAt)}${r.timeLine ? ' · ' + escapeHtml(r.timeLine) : ''}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-apply-id="${escapeHtml(r.id)}" class="px-2 py-1 text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white rounded transition">套用</button>
+              <button type="button" data-del-id="${escapeHtml(r.id)}" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition" title="刪除">✕</button>
+            </div>
+          </div>
+          ${r.attendeesText
+            ? `<div class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200/70 rounded px-2 py-1 leading-relaxed"><span class="font-semibold">與會：</span>${escapeHtml(r.attendeesText)}</div>`
+            : '<div class="text-[11px] text-slate-400">（未選擇與會人員）</div>'
+          }
+        </div>
+      `).join('');
+
+      historyList.querySelectorAll('button[data-apply-id]').forEach(btn => {
+        btn.addEventListener('click', () => applyHistoryRecord(btn.dataset.applyId));
+      });
+      historyList.querySelectorAll('button[data-del-id]').forEach(btn => {
+        btn.addEventListener('click', () => deleteHistoryRecord(btn.dataset.delId));
+      });
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (!text.trim()) {
+        showToast('目前沒有可複製的內容');
+        return;
+      }
+      // 使用 execCommand 相容 iFrame 環境
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('複製失敗，請手動選取複製');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function loadMembers() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            members = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      members = DEFAULT_MEMBERS.map(m => ({ ...m }));
+    }
+
+    function saveMembers() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function toggleMember(id) {
+      if (isEditMode) {
+        openEditForMember(id);
+        return;
+      }
+      const idx = selectedIds.indexOf(id);
+      if (idx === -1) {
+        selectedIds.push(id);
+      } else {
+        selectedIds.splice(idx, 1);
+      }
+      renderMembers();
+      renderSelectedChips();
+      updateOutputPreview();
+    }
+
+    function openEditForMember(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      editingMemberId = m.id;
+      document.getElementById('edit-dept').value = m.dept || '';
+      document.getElementById('edit-name').value = m.name || '';
+      document.getElementById('edit-title').value = m.title || '';
+      document.getElementById('edit-member-panel').classList.remove('hidden');
+      renderMembers();
+    }
+
+    function formatMemberDisplay(dept, name, title) {
+      const d = (dept || '').trim();
+      const n = (name || '').trim();
+      const t = (title || '').trim();
+      if (!d || d === '主管／技師' || d === '其他') {
+        return `${n}${t ? ' ' + t : ''}`;
+      }
+      return `${d} ${n}${t ? ' ' + t : ''}`;
+    }
+
+    function renderSelectedChips() {
+      selectedCountBadge.textContent = `已選 ${selectedIds.length} 人`;
+      if (selectedIds.length === 0) {
+        selectedChipsArea.classList.add('hidden');
+        selectedChips.innerHTML = '';
+        return;
+      }
+      selectedChipsArea.classList.remove('hidden');
+      selectedChips.innerHTML = selectedIds.map(id => {
+        const m = members.find(x => x.id === id);
+        if (!m) return '';
+        return `
+          <button type="button" data-remove-id="${m.id}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs rounded-full transition">
+            <span>${m.name}</span>
+            <span class="opacity-80 text-[10px]">×</span>
+          </button>
+        `;
+      }).join('');
+
+      selectedChips.querySelectorAll('button[data-remove-id]').forEach(btn => {
+        btn.addEventListener('click', () => toggleMember(btn.dataset.removeId));
+      });
+    }
+
+    function renderMembers() {
+      totalMembersCount.textContent = members.length;
+      const query = memberSearch.value.trim().toLowerCase();
+      const filtered = query
+        ? members.filter(m =>
+            m.name.toLowerCase().includes(query) ||
+            m.dept.toLowerCase().includes(query) ||
+            m.title.toLowerCase().includes(query) ||
+            m.display.toLowerCase().includes(query)
+          )
+        : members;
+
+      if (filtered.length === 0) {
+        membersContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">找不到符合的人員</div>';
+        return;
+      }
+
+      // 依部門分組
+      const groups = {};
+      filtered.forEach(m => {
+        if (!groups[m.dept]) groups[m.dept] = [];
+        groups[m.dept].push(m);
+      });
+
+      membersContainer.innerHTML = Object.entries(groups).map(([dept, list]) => `
+        <div>
+          <div class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1.5">
+            <span class="w-1.5 h-3.5 bg-slate-400 rounded-full"></span>
+            ${dept}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${list.map(m => {
+              const isSelected = selectedIds.includes(m.id);
+              const isEditingThis = isEditMode && editingMemberId === m.id;
+              const btnClass = isEditingThis
+                ? 'bg-amber-500 text-white border-amber-500 shadow-sm ring-2 ring-amber-200'
+                : isEditMode
+                ? 'bg-amber-50 text-amber-900 border-amber-300 border-dashed hover:bg-amber-100'
+                : isSelected
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:border-emerald-400';
+              return `
+                <button type="button" data-member-id="${escapeHtml(m.id)}" class="member-btn px-3 py-1.5 rounded-lg border text-xs font-medium transition ${btnClass}">
+                  ${escapeHtml(m.name)} <span class="opacity-75 text-[11px]">${escapeHtml(m.title)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      membersContainer.querySelectorAll('.member-btn').forEach(btn => {
+        btn.addEventListener('click', () => toggleMember(btn.dataset.memberId));
+      });
+    }
+
+    function getAttendeesLine() {
+      const names = selectedIds
+        .map(id => members.find(m => m.id === id)?.display)
+        .filter(Boolean);
+      return names.length > 0 ? `與會人員：${names.join('、')}` : '';
+    }
+
+    function updateOutputPreview() {
+      const parts = [];
+      if (includeReminder.checked) {
+        parts.push('(交維、影響人行道、CCTV 都需要安衛出席)');
+      }
+      const content = noticeContent.value.trim();
+      if (content) {
+        parts.push(content);
+      }
+      const attendeesLine = getAttendeesLine();
+      if (attendeesLine) {
+        parts.push(attendeesLine);
+      }
+      outputPreview.value = parts.join('\n');
+      updateVpPreview();
+    }
+
+    function loadVpGroups() {
+      try {
+        const saved = localStorage.getItem(VP_GROUPS_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            vpGroups = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      vpGroups = [...DEFAULT_VP_GROUPS];
+    }
+
+    function saveVpGroups() {
+      try {
+        localStorage.setItem(VP_GROUPS_STORAGE_KEY, JSON.stringify(vpGroups));
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function resetVpGroupEditState() {
+      editingVpGroupIndex = -1;
+      vpGroupInput.value = '';
+      vpSaveGroupBtn.textContent = '新增';
+      vpDeleteGroupBtn.classList.add('hidden');
+      vpCancelGroupBtn.classList.add('hidden');
+      vpManageHint.textContent = '新增組別，或點擊上方組別修改／刪除';
+    }
+
+    function renderVpGroupButtons() {
+      vpGroupButtons.innerHTML = vpGroups.map((g, idx) => {
+        const isSelected = selectedVpGroups.includes(g);
+        const isEditing = isVpManageMode && editingVpGroupIndex === idx;
+        const cls = isEditing
+          ? 'bg-amber-500 text-white border-amber-500 ring-2 ring-amber-200'
+          : isVpManageMode
+          ? 'bg-amber-50 text-amber-900 border-amber-400 border-dashed hover:bg-amber-100'
+          : isSelected
+          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+          : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100';
+        return `<button type="button" data-idx="${idx}" data-group="${escapeHtml(g)}" class="vp-group-btn px-2.5 py-1 rounded-md border text-xs font-medium transition ${cls}">${escapeHtml(g)}</button>`;
+      }).join('');
+
+      vpGroupButtons.querySelectorAll('.vp-group-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          const g = vpGroups[idx];
+          if (isVpManageMode) {
+            editingVpGroupIndex = idx;
+            vpGroupInput.value = g;
+            vpSaveGroupBtn.textContent = '儲存';
+            vpDeleteGroupBtn.classList.remove('hidden');
+            vpCancelGroupBtn.classList.remove('hidden');
+            vpManageHint.textContent = `正在修改「${g}」`;
+            renderVpGroupButtons();
+            vpGroupInput.focus();
+            return;
+          }
+          const selIdx = selectedVpGroups.indexOf(g);
+          if (selIdx === -1) {
+            selectedVpGroups.push(g);
+          } else {
+            selectedVpGroups.splice(selIdx, 1);
+          }
+          renderVpGroupButtons();
+          updateVpPreview();
+        });
+      });
+    }
+
+    function updateVpPreview() {
+      const raw = noticeContent.value.trim();
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const docNo = vpDocNo.value.trim();
+
+      // 擷取「事由」與「時間」行
+      const subjectLine = lines.find(l => l.includes('事由')) || '';
+      const timeLine = lines.find(l => l.includes('時間')) || '';
+
+      const out = [];
+      if (docNo) out.push(docNo);
+      if (subjectLine) out.push(subjectLine);
+      if (timeLine) out.push(timeLine);
+
+      if (vpAskOpen.checked) {
+        out.push('請問副總，除了協理、經理以外還需要安排哪個部門與會？');
+      } else {
+        const groupsText = selectedVpGroups.length > 0 ? selectedVpGroups.join('、') : '＿＿組';
+        out.push(`請問副總是否請${groupsText} 派員出席？`);
+      }
+
+      vpOutputPreview.value = out.join('\n');
+    }
+
+    function init() {
+      loadMembers();
+      loadHistory();
+      loadVpGroups();
+      renderMembers();
+      renderSelectedChips();
+      renderVpGroupButtons();
+      renderHistory();
+      updateOutputPreview();
+
+      noticeContent.addEventListener('input', updateOutputPreview);
+      includeReminder.addEventListener('change', updateOutputPreview);
+      memberSearch.addEventListener('input', renderMembers);
+      historySearch.addEventListener('input', renderHistory);
+      document.getElementById('save-history-btn').addEventListener('click', () => saveCurrentToHistory(false));
+      document.getElementById('clear-history-btn').addEventListener('click', () => {
+        if (historyRecords.length === 0) return;
+        historyRecords = [];
+        saveHistory();
+        renderHistory();
+        showToast('已清空所有歷史紀錄');
+      });
+      vpDocNo.addEventListener('input', updateVpPreview);
+      vpAskOpen.addEventListener('change', () => {
+        vpGroupsWrapper.classList.toggle('hidden', vpAskOpen.checked);
+        updateVpPreview();
+      });
+      document.getElementById('vp-clear-groups-btn').addEventListener('click', () => {
+        selectedVpGroups = [];
+        renderVpGroupButtons();
+        updateVpPreview();
+      });
+      vpToggleManageBtn.addEventListener('click', () => {
+        isVpManageMode = !isVpManageMode;
+        vpManagePanel.classList.toggle('hidden', !isVpManageMode);
+        vpToggleManageBtn.textContent = isVpManageMode ? '完成管理' : '管理組別';
+        resetVpGroupEditState();
+        renderVpGroupButtons();
+      });
+      vpCancelGroupBtn.addEventListener('click', () => {
+        resetVpGroupEditState();
+        renderVpGroupButtons();
+      });
+      vpSaveGroupBtn.addEventListener('click', () => {
+        const name = vpGroupInput.value.trim();
+        if (!name) {
+          showToast('請輸入組別名稱');
+          vpGroupInput.focus();
+          return;
+        }
+        if (editingVpGroupIndex >= 0) {
+          const oldName = vpGroups[editingVpGroupIndex];
+          if (name !== oldName && vpGroups.includes(name)) {
+            showToast('已有相同名稱的組別');
+            return;
+          }
+          vpGroups[editingVpGroupIndex] = name;
+          const selIdx = selectedVpGroups.indexOf(oldName);
+          if (selIdx !== -1) selectedVpGroups[selIdx] = name;
+          saveVpGroups();
+          resetVpGroupEditState();
+          renderVpGroupButtons();
+          updateVpPreview();
+          showToast(`已修改為「${name}」`);
+        } else {
+          if (vpGroups.includes(name)) {
+            showToast('該組別已存在');
+            return;
+          }
+          vpGroups.push(name);
+          saveVpGroups();
+          vpGroupInput.value = '';
+          renderVpGroupButtons();
+          showToast(`已新增組別「${name}」`);
+        }
+      });
+      vpDeleteGroupBtn.addEventListener('click', () => {
+        if (editingVpGroupIndex < 0) return;
+        const removed = vpGroups[editingVpGroupIndex];
+        vpGroups.splice(editingVpGroupIndex, 1);
+        selectedVpGroups = selectedVpGroups.filter(g => g !== removed);
+        saveVpGroups();
+        resetVpGroupEditState();
+        renderVpGroupButtons();
+        updateVpPreview();
+        showToast(`已刪除組別「${removed}」`);
+      });
+      document.getElementById('vp-reset-groups-btn').addEventListener('click', () => {
+        vpGroups = [...DEFAULT_VP_GROUPS];
+        selectedVpGroups = selectedVpGroups.filter(g => vpGroups.includes(g));
+        saveVpGroups();
+        resetVpGroupEditState();
+        renderVpGroupButtons();
+        updateVpPreview();
+        showToast('已還原預設組別清單');
+      });
+      document.getElementById('copy-vp-btn').addEventListener('click', () => {
+        copyTextToClipboard(vpOutputPreview.value, '已複製「詢問副總」訊息！');
+      });
+
+      document.getElementById('clear-content-btn').addEventListener('click', () => {
+        noticeContent.value = '';
+        updateOutputPreview();
+      });
+
+      document.getElementById('clear-selected-btn').addEventListener('click', () => {
+        selectedIds = [];
+        renderMembers();
+        renderSelectedChips();
+        updateOutputPreview();
+      });
+
+      // 新增人員面板切換
+      const addPanel = document.getElementById('add-member-panel');
+      const editPanel = document.getElementById('edit-member-panel');
+      const toggleEditBtn = document.getElementById('toggle-edit-mode-btn');
+
+      document.getElementById('toggle-add-member-btn').addEventListener('click', () => {
+        isEditMode = false;
+        editingMemberId = null;
+        editPanel.classList.add('hidden');
+        toggleEditBtn.classList.remove('bg-amber-500', 'text-white');
+        toggleEditBtn.classList.add('bg-white', 'text-amber-700');
+        addPanel.classList.toggle('hidden');
+        renderMembers();
+      });
+      document.getElementById('cancel-add-btn').addEventListener('click', () => {
+        addPanel.classList.add('hidden');
+      });
+
+      // 修正職稱模式切換
+      const exitEditMode = () => {
+        isEditMode = false;
+        editingMemberId = null;
+        editPanel.classList.add('hidden');
+        toggleEditBtn.classList.remove('bg-amber-500', 'text-white');
+        toggleEditBtn.classList.add('bg-white', 'text-amber-700');
+        renderMembers();
+      };
+
+      toggleEditBtn.addEventListener('click', () => {
+        addPanel.classList.add('hidden');
+        isEditMode = !isEditMode;
+        if (isEditMode) {
+          editPanel.classList.remove('hidden');
+          toggleEditBtn.classList.remove('bg-white', 'text-amber-700');
+          toggleEditBtn.classList.add('bg-amber-500', 'text-white');
+          showToast('已進入修正模式：請點選下方要修改職稱的人員');
+        } else {
+          exitEditMode();
+        }
+        renderMembers();
+      });
+
+      document.getElementById('close-edit-panel-btn').addEventListener('click', exitEditMode);
+      document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+        editingMemberId = null;
+        document.getElementById('edit-dept').value = '';
+        document.getElementById('edit-name').value = '';
+        document.getElementById('edit-title').value = '';
+        renderMembers();
+      });
+
+      document.getElementById('confirm-edit-btn').addEventListener('click', () => {
+        if (!editingMemberId) {
+          showToast('請先點選下方一位人員');
+          return;
+        }
+        const dept = document.getElementById('edit-dept').value.trim() || '其他';
+        const name = document.getElementById('edit-name').value.trim();
+        const title = document.getElementById('edit-title').value.trim();
+        if (!name) {
+          showToast('姓名不能為空');
+          return;
+        }
+        const idx = members.findIndex(m => m.id === editingMemberId);
+        if (idx === -1) return;
+        const display = formatMemberDisplay(dept, name, title);
+        members[idx] = { ...members[idx], dept, name, title, display };
+        saveMembers();
+        renderMembers();
+        renderSelectedChips();
+        updateOutputPreview();
+        showToast(`已更新：${display}`);
+      });
+
+      document.getElementById('delete-member-btn').addEventListener('click', () => {
+        if (!editingMemberId) {
+          showToast('請先點選下方要刪除的人員');
+          return;
+        }
+        const m = members.find(x => x.id === editingMemberId);
+        members = members.filter(x => x.id !== editingMemberId);
+        selectedIds = selectedIds.filter(id => id !== editingMemberId);
+        editingMemberId = null;
+        document.getElementById('edit-dept').value = '';
+        document.getElementById('edit-name').value = '';
+        document.getElementById('edit-title').value = '';
+        saveMembers();
+        renderMembers();
+        renderSelectedChips();
+        updateOutputPreview();
+        showToast(`已刪除：${m ? m.name : ''}`);
+      });
+
+      document.getElementById('confirm-add-btn').addEventListener('click', () => {
+        const dept = document.getElementById('new-dept').value.trim() || '其他';
+        const name = document.getElementById('new-name').value.trim();
+        const title = document.getElementById('new-title').value.trim();
+        if (!name) {
+          showToast('請輸入姓名');
+          return;
+        }
+        const display = formatMemberDisplay(dept, name, title);
+        const newMember = {
+          id: 'm_' + Date.now(),
+          dept,
+          name,
+          title,
+          display
+        };
+        members.push(newMember);
+        saveMembers();
+        document.getElementById('new-dept').value = '';
+        document.getElementById('new-name').value = '';
+        document.getElementById('new-title').value = '';
+        addPanel.classList.add('hidden');
+        renderMembers();
+        showToast(`已新增：${display}`);
+      });
+
+      // 還原預設名單
+      document.getElementById('reset-members-btn').addEventListener('click', () => {
+        members = DEFAULT_MEMBERS.map(m => ({ ...m }));
+        selectedIds = selectedIds.filter(id => members.some(m => m.id === id));
+        saveMembers();
+        renderMembers();
+        renderSelectedChips();
+        updateOutputPreview();
+        showToast('已還原預設人員名單');
+      });
+
+      // 複製按鈕
+      const handleCopyAll = () => {
+        saveCurrentToHistory(true);
+        copyTextToClipboard(outputPreview.value, '已複製並儲存至歷史紀錄，可直接到 LINE 貼上！');
+      };
+      document.getElementById('copy-btn-top').addEventListener('click', handleCopyAll);
+      document.getElementById('copy-btn-main').addEventListener('click', handleCopyAll);
+      document.getElementById('copy-attendees-only-btn').addEventListener('click', () => {
+        copyTextToClipboard(getAttendeesLine(), '已複製與會人員清單！');
+      });
+
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
